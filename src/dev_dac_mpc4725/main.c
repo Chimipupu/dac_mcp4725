@@ -164,10 +164,12 @@ int main()
 
     // [App Init]
 
-#if 0
+#if 1
     while (true)
     {
-        // TODO:
+#ifdef DBG_DAC_MCP4725
+        dbg_dac_mcp4725();
+#endif
         sleep_ms(1000);
     }
 #endif

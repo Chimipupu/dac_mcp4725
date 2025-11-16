@@ -37,8 +37,8 @@
 // ---------------------------------------------------
 // [Prototype]
 static void drv_i2c_init(void);
-static int32_t platform_i2c_write(void *p_handle, uint8_t reg, const uint8_t *p_buf, uint16_t len);
-static int32_t platform_i2c_read(void *p_handle, uint8_t reg, uint8_t *p_buf, uint16_t len);
+static void dac_i2c_read(uint8_t *p_buf);
+static void dac_i2c_write(uint8_t *p_buf);
 
 // ---------------------------------------------------
 // [Static関数]
@@ -93,23 +93,6 @@ static void drv_i2c_init(void)
     gpio_pull_up(I2C_SCL);
 }
 
-static int32_t platform_i2c_write(void *p_handle, uint8_t reg, const uint8_t *p_buf, uint16_t len)
-{
-    i2c_write_blocking(p_handle, I2C_SLAVE_ADDR_MCP4725, &reg,    1, false);
-    i2c_write_blocking(p_handle, I2C_SLAVE_ADDR_MCP4725, p_buf, len, false);
-}
-
-static int32_t platform_i2c_read(void *p_handle, uint8_t reg, uint8_t *p_buf, uint16_t len)
-{
-    i2c_write_blocking(p_handle, I2C_SLAVE_ADDR_MCP4725, &reg,   1, false);
-    i2c_read_blocking(p_handle, I2C_SLAVE_ADDR_MCP4725, p_buf, len, false);
-}
-
-static void dac_config_init(void)
-{
-    // TODO:
-}
-
 // ---------------------------------------------------
 // [Global関数]
 
@@ -121,5 +104,41 @@ void drv_dac_mcp4725_init(void)
 {
     drv_i2c_init();
     i2c_slave_scan(I2C_PORT);
-    dac_config_init();
 }
+
+void drv_dac_mcp4725_write_fast_mode(uint16_t data)
+{
+    // TODO:
+}
+
+void drv_dac_mcp4725_write_reg(uint16_t data)
+{
+    // TODO:
+}
+
+void drv_dac_mcp4725_write_reg_and_eeprom(uint16_t data)
+{
+    // TODO:
+}
+
+void drv_dac_mcp4725_read(dac_mcp4725_data_t *p_data)
+{
+    uint8_t cmd = DAC_CMD_WRITE_REG_AND_EEPROM;
+    uint8_t buf[4] = {0};
+
+    i2c_write_blocking(I2C_PORT, I2C_SLAVE_ADDR_MCP4725, &cmd, 1, true);
+    i2c_read_blocking(I2C_PORT, I2C_SLAVE_ADDR_MCP4725, &buf[0], 4, false);
+    p_data->dac_data = (((uint16_t)buf[0]) << 4) | ((uint16_t)buf[1]);
+    p_data->eeprom_data = (((uint16_t)buf[2]) << 4) | ((uint16_t)buf[3]);
+}
+
+#ifdef DBG_DAC_MCP4725
+void dbg_dac_mcp4725(void)
+{
+    dac_mcp4725_data_t mp4725_data;
+
+    drv_dac_mcp4725_read(&mp4725_data);
+    printf("MCP4725 DAC Data(12bit) = 0x%04X\n", mp4725_data.dac_data);
+    printf("MCP4725 EEPROM Data(12bit) = 0x%04X\n", mp4725_data.eeprom_data);
+}
+#endif
