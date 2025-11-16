@@ -124,12 +124,11 @@ void drv_dac_mcp4725_write_reg_and_eeprom(uint16_t data)
 void drv_dac_mcp4725_read(dac_mcp4725_data_t *p_data)
 {
     uint8_t cmd = DAC_CMD_WRITE_REG_AND_EEPROM;
-    uint8_t buf[4] = {0};
+    uint8_t buf[5] = {0};
 
-    i2c_write_blocking(I2C_PORT, I2C_SLAVE_ADDR_MCP4725, &cmd, 1, true);
-    i2c_read_blocking(I2C_PORT, I2C_SLAVE_ADDR_MCP4725, &buf[0], 4, false);
-    p_data->dac_data = (((uint16_t)buf[0]) << 4) | ((uint16_t)buf[1]);
-    p_data->eeprom_data = (((uint16_t)buf[2]) << 4) | ((uint16_t)buf[3]);
+    i2c_read_blocking(I2C_PORT, I2C_SLAVE_ADDR_MCP4725, &buf[0], 5, false);
+    p_data->dac_data = (((uint16_t)buf[1]) << 4) | ((uint16_t)buf[2]);
+    p_data->eeprom_data = (((uint16_t)buf[3]) << 8) | ((uint16_t)buf[4]);
 }
 
 #ifdef DBG_DAC_MCP4725
