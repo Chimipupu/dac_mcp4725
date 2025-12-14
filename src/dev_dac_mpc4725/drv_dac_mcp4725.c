@@ -33,18 +33,20 @@
 
 // ---------------------------------------------------
 // [Static]
+static bool s_is_i2c_dac_found = false;
 
 // ---------------------------------------------------
 // [Prototype]
 static void drv_i2c_init(void);
-static void dac_i2c_read(uint8_t *p_buf);
-static void dac_i2c_write(uint8_t *p_buf);
+// static void dac_i2c_read(uint8_t *p_buf);
+// static void dac_i2c_write(uint8_t *p_buf);
 
 // ---------------------------------------------------
 // [Static関数]
-void i2c_slave_scan(i2c_inst_t *p_i2c_port)
+bool i2c_slave_scan(i2c_inst_t *p_i2c_port, uint8_t target_addr)
 {
-    int32_t ret = 0xFF;
+    bool ret = false;
+    int32_t if_ret = 0xFF;
     uint8_t addr, dummy = 0x00;
     uint8_t slave_count = 0;
     uint8_t slave_addr_buf[128] = {0};
@@ -60,11 +62,14 @@ void i2c_slave_scan(i2c_inst_t *p_i2c_port)
             printf("0x%02X: ", addr & 0xF0);
         }
 
-        ret = i2c_write_blocking(p_i2c_port, addr, &dummy, 1, true);
-        if (ret >= 0) {
+        if_ret = i2c_write_blocking(p_i2c_port, addr, &dummy, 1, true);
+        if (if_ret >= 0) {
             printf(" * ");
             slave_addr_buf[slave_count] = addr;
             slave_count++;
+            if (addr == target_addr) {
+                ret = true;
+            }
         } else {
             printf(" - ");
         }
@@ -75,10 +80,13 @@ void i2c_slave_scan(i2c_inst_t *p_i2c_port)
     }
 
     printf("\nI2C Scan complete! (Slave:%d", slave_count);
-    for (uint8_t i = 0; i < slave_count; i++) {
+    for (uint8_t i = 0; i < slave_count; i++)
+    {
         printf(", 0x%02X", slave_addr_buf[i]);
     }
     printf(")\n");
+
+    return ret;
 }
 
 static void drv_i2c_init(void)
@@ -94,7 +102,7 @@ static void drv_i2c_init(void)
 }
 
 // ---------------------------------------------------
-// [Global関数]
+// [API]
 
 /**
  * @brief MCP4725初期化
@@ -103,7 +111,17 @@ static void drv_i2c_init(void)
 void drv_dac_mcp4725_init(void)
 {
     drv_i2c_init();
-    i2c_slave_scan(I2C_PORT);
+    s_is_i2c_dac_found = i2c_slave_scan(I2C_PORT, I2C_SLAVE_ADDR_MCP4725);
+    if (s_is_i2c_dac_found != true)
+    {
+        printf("[Error] MCP4725 (addr 0x%02X) not found!\n", I2C_SLAVE_ADDR_MCP4725);
+        while(1)
+        {
+            // NOP
+        };
+    }
+
+    printf("[DEBUG] MCP4725 (addr 0x%02X) found!\n", I2C_SLAVE_ADDR_MCP4725);
 }
 
 void drv_dac_mcp4725_write_fast_mode(uint16_t data)
@@ -137,7 +155,7 @@ void dbg_dac_mcp4725(void)
     dac_mcp4725_data_t mp4725_data;
 
     drv_dac_mcp4725_read(&mp4725_data);
-    printf("MCP4725 DAC Data(12bit) = 0x%04X\n", mp4725_data.dac_data);
-    printf("MCP4725 EEPROM Data(12bit) = 0x%04X\n", mp4725_data.eeprom_data);
+    printf("MCP4725 Read DAC Data(12bit) = 0x%04X\n", mp4725_data.dac_data);
+    printf("MCP4725 Read EEPROM Data(12bit) = 0x%04X\n", mp4725_data.eeprom_data);
 }
 #endif
